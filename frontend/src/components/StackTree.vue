@@ -18,6 +18,7 @@
           <option value="all">All stacks</option>
           <option value="attention">Needs attention</option>
           <option value="active">Active work</option>
+          <option v-if="freshness.supported" value="outdated">Differs from registry</option>
         </select></label
       >
       <details class="inventory-display">
@@ -168,6 +169,7 @@ import type { LocationQuery } from 'vue-router'
 import { runtimeUnknown, useInventoryView } from '../composables/useInventoryView'
 import type { StackRecord } from '../services/api'
 import type { RuntimeView } from '../store/console'
+import { useFreshnessStore } from '../store/freshness'
 import StackTreeRow from './StackTreeRow.vue'
 
 const props = withDefaults(
@@ -193,6 +195,7 @@ const emit = defineEmits<{
   density: [value: string]
 }>()
 const root = ref<HTMLElement>()
+const freshness = useFreshnessStore()
 const view = useInventoryView({
   stacks: () => props.stacks,
   runtimeFor: (path) => props.runtimeFor(path),

@@ -38,6 +38,7 @@
       </th>
       <td class="inventory-state" :title="entry.reason || undefined">
         <InventoryStatus :label="deploymentLabel" :tone="deploymentTone" :aria-label="`Deployment: ${deploymentLabel}`" />
+        <span v-if="differingImages" class="freshness-stack-count" :title="`${differingImages} running images differ from registry`" :aria-label="`${differingImages} running images differ from registry`"><ArrowUpCircle :size="12" aria-hidden="true" />{{ differingImages }}</span>
         <span
           class="inventory-runtime-summary"
           :class="{ 'inventory-runtime-summary--attention': runtimeUnhealthy }"
@@ -58,6 +59,7 @@
         table
         :container="container"
         :stack-path="entry.stack.path"
+        :runtime-stale="!!entry.runtime.error || entry.runtime.stale"
         :query="query"
         :logs-available="logsAvailable"
         @inspect="(id, trigger) => $emit('inspect', id, trigger)"
@@ -75,11 +77,12 @@
   </tbody>
 </template>
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, Folder, TriangleAlert } from 'lucide-vue-next'
+import { ArrowUpCircle, ChevronDown, ChevronRight, Folder, TriangleAlert } from 'lucide-vue-next'
 import { computed, onBeforeUpdate, ref } from 'vue'
 import type { LocationQuery } from 'vue-router'
 import type { InventoryDisclosure, InventoryEntry } from '../composables/useInventoryView'
 import type { ContainerInfo } from '../services/api'
+import { useFreshnessStore } from '../store/freshness'
 import ContainerRow from './ContainerRow.vue'
 import InventoryStatus from './InventoryStatus.vue'
 
@@ -98,6 +101,13 @@ const emit = defineEmits<{
   inspect: [id: string, trigger: HTMLElement]
 }>()
 const toggleButton = ref<HTMLButtonElement>()
+const freshness = useFreshnessStore()
+const differingImages = computed(() =>
+  props.entry.runtime.error || props.entry.runtime.stale
+    ? 0
+    : props.entry.runtime.containers.filter((c) => freshness.differs(props.entry.stack.path, c))
+        .length,
+)
 const open = computed(() => props.mode !== 'hidden')
 const headingId = computed(() => `inventory-stack-${encodeURIComponent(props.entry.stack.path)}`)
 const childrenId = computed(() => `${headingId.value}-containers`)

@@ -367,6 +367,70 @@ test('D: digest copy, ambiguous/local identities and selected identity survive r
   await expect(inspector.getByRole('button', { name: 'Copy reference', exact: true })).toHaveCount(0)
 })
 
+test('F: read-only registry check marks, filters and explains a difference, then hands over to the update flow', async ({ page, request }, info) => {
+  const state = workspaceBrowserFixture()
+  const [web] = state.containers['apps/immich']
+  const digest = (value: string) => `sha256:${value.repeat(64)}`
+  const differs = { status: 'differs', repository: 'docker.io/library/postgres', runningDigest: digest('a'), registryDigest: digest('b'), runningKind: 'index', registryKind: 'index', runningManifest: digest('c'), registryManifest: digest('d'), platform: { os: 'linux', architecture: 'arm64', variant: 'v8' } }
+  await control(request, 'configure', { work: catalogue.reconnect, freshness: { hold: true, outcomes: {
+    [web.id]: differs,
+    [state.containers['infra/monitoring'][0].id]: { status: 'unknown', reason: 'running_identity_unavailable', stale: true },
+    [state.containers['infra/traefik'][0].id]: { status: 'failed', reason: 'registry_rate_limited', stale: true },
+  } } })
+  await page.goto('/stacks')
+  const row = page.locator('[data-stack="apps/immich"]')
+  await expect(row).toBeVisible()
+  await expect(page.locator('.freshness-badge')).toHaveCount(0)
+  await expect(page.locator('.freshness-stack-count')).toHaveCount(0)
+
+  const check = page.getByRole('button', { name: 'Check image freshness', exact: true })
+  await check.click()
+  await expect(page.getByRole('status').filter({ hasText: /^Checking 0\/\d+ images$/ })).toBeVisible()
+  await expect(check).toBeDisabled()
+  await expect(row.locator(`[data-container="${web.id}"]`)).toContainText('Checking…')
+  await expect(row.locator('.freshness-stack-count')).toHaveCount(0)
+  await control(request, 'configure', { freshnessRelease: true })
+  await expect(row.locator(`[data-container="${web.id}"]`)).toContainText('Differs from registry')
+  await expect(row.getByLabel('1 running images differ from registry', { exact: true })).toBeVisible()
+  await expect(check).toBeEnabled()
+  // Unknown and failed evidence is shown as such and never counted as a difference.
+  await expect(page.locator('[data-stack="infra/monitoring"]')).toContainText('Unknown')
+  await expect(page.locator('[data-stack="infra/traefik"]')).toContainText('Check failed')
+  await expect(page.locator('.freshness-stack-count')).toHaveCount(1)
+  await expect(page.locator('main')).not.toContainText(/outdated|out of date/i)
+  await capture(page, info, 'registry-difference')
+
+  await page.getByRole('combobox').filter({ has: page.locator('option[value="outdated"]') }).selectOption('outdated')
+  await expect(page.locator('table.inventory-table > tbody[data-stack]')).toHaveCount(1)
+  await expect(row).toBeVisible()
+  await expect(page).toHaveURL(/filter=outdated/)
+
+  await row.getByRole('button', { name: 'immich-web', exact: true }).click()
+  const inspector = page.locator('.container-inspector')
+  const comparison = inspector.getByRole('region', { name: 'Registry comparison', exact: true })
+  await expect(comparison).toContainText('Differs from registry')
+  await expect(comparison).toContainText(digest('a'))
+  await expect(comparison).toContainText(digest('b'))
+  await expect(comparison).toContainText('linux/arm64/v8')
+  await expect(comparison).toContainText('Registry checked')
+  await capture(page, info, 'registry-difference-inspector')
+  await page.keyboard.press('Escape')
+
+  // Checking never deploys: only the two read-only check requests were sent.
+  await row.getByRole('button', { name: 'Check images', exact: true }).click()
+  await expect.poll(async () => (await metrics(request)).actions).toEqual([
+    { path: '/api/image-freshness/check', body: {} },
+    { path: '/api/image-freshness/check', body: { stack: 'apps/immich' } },
+  ])
+  await control(request, 'configure', { freshnessRelease: true })
+  await expect(row.locator(`[data-container="${web.id}"]`)).toContainText('Differs from registry')
+
+  // Updating remains the existing explicit, confirmed stack action.
+  await row.getByRole('button', { name: 'Update images…', exact: true }).click()
+  await row.getByRole('button', { name: 'Update apps/immich', exact: true }).click()
+  await expect.poll(async () => (await metrics(request)).actions.at(-1)).toEqual({ path: '/api/operations', body: { action: 'update', stack: 'apps/immich', revision: state.refresh.revision } })
+})
+
 test('C: observed revision change invalidates an open review before any approval POST', async ({ page, request }) => {
   const state = workspaceBrowserFixture()
   await page.route('**/api/stack/configuration?*', async route => {

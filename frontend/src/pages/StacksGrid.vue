@@ -1,12 +1,12 @@
 <template>
   <div class="operational-home">
-    <div class="page-heading inventory-page-heading"><h1>Stacks <span class="count-label">{{ store.loading ? '—' : store.stacks.length }}</span></h1><WorkspaceActions :show-runtime="false" /></div>
+    <div class="page-heading inventory-page-heading"><h1>Stacks <span class="count-label">{{ store.loading ? '—' : store.stacks.length }}</span></h1><div class="action-buttons"><FreshnessActions /><WorkspaceActions :show-runtime="false" /></div></div>
     <ActiveWork :visible-paths="visiblePaths" />
     <div v-if="store.loading" class="inventory-loading" role="status">Connecting to agent · Loading stacks and observed containers…<div v-for="n in 3" :key="n" class="inventory-skeleton"><span/><span/><span/></div></div>
     <div v-else-if="store.error" class="notice notice-error" role="alert">{{ store.error }} <button class="button" @click="store.loadInitial()">Retry</button></div>
     <div v-else-if="!store.stacks.length" class="empty-state surface"><h2>No stacks discovered</h2><p>Add Compose in the configured Git repository.</p><router-link to="/repository" class="button">Open repository</router-link></div>
     <StackTree v-else :stacks="store.stacks" :runtime-for="consoleStore.runtimeFor" :active-paths="activePaths" :density="consoleStore.density" :query="route.query" :logs-available="!!consoleStore.instance?.capabilities.logs" @density="consoleStore.setDensity($event)" @inspect="inspect" @visible="visiblePaths = $event">
-      <template #actions="{ stack }"><StackActions :stack="stack" compact /></template>
+      <template #actions="{ stack }"><FreshnessActions :stack="stack.path" compact /><StackActions :stack="stack" compact /></template>
       <template #work="{ stack }"><StackWork :stack="stack.path" compact /></template>
     </StackTree>
     <div class="table-caption runtime-caption"><span>Runtime observed <RelativeTime :value="observedAt" /> · Observations refresh automatically every 15s.</span><button class="text-link" :disabled="consoleStore.runtimeLoading" @click="consoleStore.loadRuntime()">Refresh runtime</button></div>
@@ -18,6 +18,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ActiveWork from '../components/ActiveWork.vue'
 import ContainerInspector from '../components/ContainerInspector.vue'
+import FreshnessActions from '../components/FreshnessActions.vue'
 import RelativeTime from '../components/RelativeTime.vue'
 import StackActions from '../components/StackActions.vue'
 import StackTree from '../components/StackTree.vue'

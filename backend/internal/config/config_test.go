@@ -343,3 +343,66 @@ func TestLoad_DriftPolicyInvalid(t *testing.T) {
 		t.Errorf("expected drift policy revert for invalid value, got %q", cfg.DriftPolicy)
 	}
 }
+
+func TestLoad_FreshnessDefaultsAndRegistryPolicy(t *testing.T) {
+	t.Setenv("GIT_REPO_URL", "https://github.com/example/repo.git")
+	t.Setenv("GIT_ACCESS_TOKEN", "tok")
+	t.Setenv("GIT_REVISION", "main")
+
+	cfg, errs := config.Load()
+	if len(errs) != 0 || !cfg.FreshnessEnabled {
+		t.Fatalf("freshness should be enabled by default: %v", errs)
+	}
+	if got := strings.Join(cfg.FreshnessRegistries, ","); got != "docker.io,ghcr.io,quay.io,registry.k8s.io" {
+		t.Errorf("default registries = %q", got)
+	}
+	if len(cfg.FreshnessPrivateRegistries) != 0 || len(cfg.FreshnessInsecureRegistries) != 0 || cfg.FreshnessTransport != nil {
+		t.Errorf("private or insecure access granted by default: %+v", cfg)
+	}
+
+	t.Setenv("FRESHNESS_ALLOWED_REGISTRIES", " registry.internal:5000 , ghcr.io ,")
+	t.Setenv("FRESHNESS_PRIVATE_REGISTRIES", "registry.internal:5000")
+	t.Setenv("FRESHNESS_INSECURE_REGISTRIES", "registry.internal:5000")
+	cfg, errs = config.Load()
+	if len(errs) != 0 {
+		t.Fatalf("valid policy rejected: %v", errs)
+	}
+	policy := cfg.FreshnessPolicy()
+	if strings.Join(policy.Allowed, ",") != "registry.internal:5000,ghcr.io" || strings.Join(policy.Private, ",") != "registry.internal:5000" || strings.Join(policy.Insecure, ",") != "registry.internal:5000" {
+		t.Errorf("policy = %+v", policy)
+	}
+
+	t.Setenv("FRESHNESS_ALLOWED_REGISTRIES", "")
+	t.Setenv("FRESHNESS_PRIVATE_REGISTRIES", "")
+	t.Setenv("FRESHNESS_INSECURE_REGISTRIES", "")
+	if cfg, errs = config.Load(); len(errs) != 0 || len(cfg.FreshnessRegistries) != 0 {
+		t.Errorf("an empty allowlist must allow nothing: %v %v", cfg.FreshnessRegistries, errs)
+	}
+}
+
+func TestLoad_FreshnessRejectsUnsafeRegistryPolicy(t *testing.T) {
+	t.Setenv("GIT_REPO_URL", "https://github.com/example/repo.git")
+	t.Setenv("GIT_ACCESS_TOKEN", "tok")
+	t.Setenv("GIT_REVISION", "main")
+	for name, env := range map[string][2]string{
+		"private registry not allowlisted":  {"FRESHNESS_PRIVATE_REGISTRIES", "registry.internal:5000"},
+		"insecure registry not allowlisted": {"FRESHNESS_INSECURE_REGISTRIES", "registry.internal:5000"},
+		"URL instead of host":               {"FRESHNESS_ALLOWED_REGISTRIES", "https://ghcr.io/owner"},
+		"credentials in entry":              {"FRESHNESS_ALLOWED_REGISTRIES", "user:secret@ghcr.io"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(env[0], env[1])
+			_, errs := config.Load()
+			if len(errs) != 1 || !strings.Contains(errs[0], "freshness registry policy") {
+				t.Fatalf("policy accepted: %v", errs)
+			}
+			if strings.Contains(errs[0], "secret") {
+				t.Fatal("configuration value echoed in error")
+			}
+			t.Setenv("FRESHNESS_ENABLED", "false")
+			if _, errs := config.Load(); len(errs) != 0 {
+				t.Fatalf("disabled feature still validated: %v", errs)
+			}
+		})
+	}
+}

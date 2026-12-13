@@ -34,8 +34,8 @@ func NewMutableImage(ctx context.Context, env *Env) (*MutableImage, error) {
 	if env == nil || env.DockerHost == "" {
 		return nil, fmt.Errorf("mutable image requires an explicit private Docker host")
 	}
-	f := &MutableImage{Ref: "localhost:5000/docker-cd-fixture:current", host: env.DockerHost}
-	if _, err := f.command(ctx, "run", "-d", "--name", "docker-cd-fixture-registry", "-p", "127.0.0.1:5000:5000", "registry:2"); err != nil {
+	f := &MutableImage{Ref: RegistryHost + "/docker-cd-fixture:current", host: env.DockerHost}
+	if _, err := f.command(ctx, "run", "-d", "--name", "docker-cd-fixture-registry", "-p", "5000:5000", "registry:2"); err != nil {
 		return nil, err
 	}
 	if _, err := f.command(ctx, "pull", "busybox:1.38.0"); err != nil {

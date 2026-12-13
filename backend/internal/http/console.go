@@ -56,6 +56,7 @@ func registerConsole(r *gin.Engine, cfg config.Config, store *desiredstate.Store
 		}
 		if _, supported := api.(docker.IdentityInspector); supported && canInspect && store != nil {
 			capabilities["imageIdentity"] = gin.H{"version": 1, "source": "container_image_inspect"}
+			capabilities["imageFreshness"] = cfg.FreshnessEnabled
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"name": cfg.ProjectName, "version": version,

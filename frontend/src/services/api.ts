@@ -207,6 +207,7 @@ export interface Instance {
   policies: { reconcile: boolean; remove: boolean; drift: string }
   schedule: { enabled: boolean; cron: string; timezone: string; nextRun: string }
   capabilities: {
+    imageFreshness?: boolean
     liveWorkVersion?: 2
     imageIdentity?: { version: 1; source: 'container_image_inspect' }
     logs?: boolean

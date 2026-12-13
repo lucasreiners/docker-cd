@@ -1129,6 +1129,62 @@ select {
   gap: 12px;
   margin-bottom: 16px;
 }
+.inventory-page-heading > .action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.inventory-stack-actions {
+  white-space: nowrap;
+}
+.inventory-stack-actions > .stack-actions,
+.inventory-stack-actions > .freshness-actions {
+  display: inline-flex;
+  vertical-align: middle;
+  white-space: normal;
+}
+button.inventory-icon-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+button.inventory-icon-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.inventory-stack-actions button.inventory-icon-link {
+  width: 26px;
+  height: 32px;
+}
+.inventory-image-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.inventory-image-cell > .image-identity {
+  min-width: 0;
+}
+.freshness-details .inventory-inspection-data {
+  margin: 8px 0;
+}
+.freshness-details .inventory-inspection-data > div {
+  display: block;
+  padding-block: 8px;
+}
+.freshness-details > .freshness-actions {
+  margin-top: 8px;
+}
+.freshness-stack-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  color: var(--warning-text, #a15c00);
+  font-size: 11px;
+}
 .inventory-page-heading h1 {
   margin: 0;
 }
