@@ -4,12 +4,7 @@ import type { Operation } from './api'
 
 export type WorkStatus = 'running' | 'completed' | 'failed' | 'cancelled'
 export type WorkPhase =
-  | 'waiting'
-  | 'checking_repository'
-  | 'pulling'
-  | 'applying'
-  | 'pruning'
-  | 'finished'
+  'waiting' | 'checking_repository' | 'pulling' | 'applying' | 'pruning' | 'finished'
 
 export interface WorkLayer {
   id: string
@@ -106,8 +101,7 @@ export interface WorkUpsert extends WorkEnvelope {
 }
 
 export type WorkEvent =
-  | { event: 'work.snapshot'; data: WorkSnapshot }
-  | { event: 'work.upsert'; data: WorkUpsert }
+  { event: 'work.snapshot'; data: WorkSnapshot } | { event: 'work.upsert'; data: WorkUpsert }
 
 type RecordValue = Record<string, unknown>
 const object = (v: unknown): v is RecordValue => !!v && typeof v === 'object' && !Array.isArray(v)

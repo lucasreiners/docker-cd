@@ -6,5 +6,21 @@
   "ignorePaths": [
     "docker-compose.yml",
     "docker-compose.local.yaml"
+  ],
+  "packageRules": [
+    {
+      "description": "vue-tsc cannot load TypeScript 7 yet (typescript/lib/tsc is no longer exported)",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Docker-in-Docker image used by the integration tests",
+      "managerFilePatterns": ["/^backend/tests/integration/dind/dind\\.go$/"],
+      "matchStrings": ["Image:\\s+\"(?<depName>docker):(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "docker"
+    }
   ]
 }

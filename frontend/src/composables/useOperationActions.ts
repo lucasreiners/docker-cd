@@ -13,12 +13,7 @@ import { useStacksStore } from '../store/stacks'
 import { useWorkStore } from '../store/work'
 
 export type ActionPhase =
-  | 'pending'
-  | 'accepted'
-  | 'executing'
-  | 'completed'
-  | 'failed'
-  | 'uncertain'
+  'pending' | 'accepted' | 'executing' | 'completed' | 'failed' | 'uncertain'
 export interface ActionNotice {
   phase: ActionPhase
   message: string
