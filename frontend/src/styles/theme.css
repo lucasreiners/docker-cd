@@ -89,6 +89,14 @@ code,
 .page-heading .eyebrow {
   margin-bottom: 8px;
 }
+.notice p {
+  margin-top: 4px;
+}
+.empty-state p {
+  margin: 10px auto 20px;
+  max-width: 480px;
+  color: var(--text-secondary);
+}
 .page-heading p:not(.eyebrow) {
   margin-top: 10px;
   color: var(--text-secondary);
@@ -154,17 +162,9 @@ code,
   color: var(--warning-text);
   background: var(--warning-bg);
 }
-.notice p {
-  margin-top: 4px;
-}
 .empty-state {
   text-align: center;
   padding: 56px 20px;
-}
-.empty-state p {
-  margin: 10px auto 20px;
-  max-width: 480px;
-  color: var(--text-secondary);
 }
 .tag {
   display: inline-flex;

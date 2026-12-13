@@ -10,6 +10,6 @@
     "test:frontend:explore": "playwright test --config playwright.frontend.config.ts --ui"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.0"
+    "@playwright/test": "^1.66.0"
   }
 }

@@ -89,7 +89,7 @@ async function open() {
 }
 function close() {
   confirmation.value = null
-  void nextTick(() => trigger.value?.focus())
+  void nextTick().then(() => trigger.value?.focus())
 }
 async function submit() {
   if (!confirmation.value || reason.value || revisionChanged.value) return
