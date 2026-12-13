@@ -14,13 +14,12 @@
     "format": "biome format --write ."
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@primeuix/themes": "2.0.3",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "diff": "^9.0.0",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
-    "primevue": "4.5.5",
+    "reka-ui": "^2.12.0",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"
   },

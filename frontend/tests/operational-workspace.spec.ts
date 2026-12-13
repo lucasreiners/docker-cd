@@ -18,12 +18,12 @@ import { useWorkStore } from '../src/store/work'
 const fetchMock = vi.fn<typeof fetch>()
 const wrappers: VueWrapper[] = []
 const stubs = {
-  Dialog: {
+  AppDialog: {
     props: ['visible', 'header'],
     template:
       '<section v-if="visible" role="dialog" :aria-label="header"><slot/><slot name="footer"/></section>',
   },
-  Drawer: { props: ['visible'], template: '<section v-if="visible"><slot/></section>' },
+  AppDrawer: { props: ['visible'], template: '<section v-if="visible"><slot/></section>' },
 }
 beforeEach(() => {
   setActivePinia(createPinia())

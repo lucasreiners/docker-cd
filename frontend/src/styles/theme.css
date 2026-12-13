@@ -1,7 +1,14 @@
 :root {
-  font-family: "DM Sans Variable", sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  font-family: var(--font-sans);
   font-synthesis: none;
-  --font-mono: "IBM Plex Mono", monospace;
+  font-feature-settings: "tnum", "ss01";
+}
+::selection {
+  background: color-mix(in srgb, var(--signal) 32%, transparent);
 }
 
 * {
@@ -21,7 +28,8 @@ select {
   font: inherit;
 }
 a {
-  color: var(--accent);
+  color: var(--link);
+  text-decoration-color: var(--border-hover);
   text-underline-offset: 3px;
 }
 button,
@@ -31,9 +39,12 @@ select,
 summary {
   -webkit-tap-highlight-color: transparent;
 }
+a:hover {
+  text-decoration-color: currentColor;
+}
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 button {
   cursor: pointer;
@@ -51,7 +62,7 @@ p {
 h1 {
   font-size: clamp(26px, 4vw, 36px);
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   line-height: 1.2;
 }
 h2 {
@@ -104,7 +115,7 @@ code,
 .surface {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
 }
 .section-heading {
   display: flex;
@@ -118,8 +129,8 @@ code,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
-  padding: 7px 13px;
+  min-height: 34px;
+  padding: 6px 12px;
   border: 1px solid var(--border-color);
   border-radius: 6px;
   background: var(--bg-secondary);
@@ -127,21 +138,25 @@ code,
   text-decoration: none;
   font-weight: 500;
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.08s;
 }
 .button:hover:not(:disabled) {
   border-color: var(--border-hover);
   background: var(--bg-inset);
 }
+.button:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
 .button-primary {
-  background: var(--accent);
-  color: var(--bg-secondary);
-  border-color: var(--accent);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  border-color: var(--primary-bg);
 }
 .button-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 .button-quiet {
   background: transparent;

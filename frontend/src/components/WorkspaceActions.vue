@@ -20,7 +20,7 @@
         <button class="button" @click="actions.dismissNotice(warning.key)">Dismiss</button>
       </div>
     </template>
-    <Dialog :visible="confirmation === 'update' || confirmation === 'git-modal'" modal :header="confirmation === 'update' ? 'Update all stacks' : 'Interrupt work and check Git'" :style="{ width: 'min(36rem, calc(100vw - 2rem))' }" @update:visible="value => { if (!value) close() }" @after-hide="restoreFocus">
+    <AppDialog :visible="confirmation === 'update' || confirmation === 'git-modal'" :header="confirmation === 'update' ? 'Update all stacks' : 'Interrupt work and check Git'" :style="{ width: 'min(36rem, calc(100vw - 2rem))' }" :restore-focus="false" @update:visible="value => { if (!value) close() }" @after-hide="restoreFocus">
       <template v-if="confirmation === 'update'">
         <p>All stacks on this instance, regardless of inventory filters or the current page. Eligible stacks are processed sequentially; failed stacks are skipped and policy blocks remain enforced.</p>
         <p>Changed or unknown images may replace containers through Compose.</p>
@@ -36,14 +36,14 @@
         <button class="button" autofocus @click="close">Cancel</button>
         <button class="button button-primary" :disabled="!!actions.workspaceReason(confirmation === 'update' ? 'update' : 'refresh')" @click="submit(confirmation === 'update' ? 'update' : 'refresh')">{{ confirmation === 'update' ? 'Update all stacks and prune images' : 'Interrupt work and check Git' }}</button>
       </template>
-    </Dialog>
+    </AppDialog>
   </section>
 </template>
 <script setup lang="ts">
-import Dialog from 'primevue/dialog'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useOperationActions } from '../composables/useOperationActions'
 import { useConsoleStore } from '../store/console'
+import AppDialog from './ui/AppDialog.vue'
 
 const props = withDefaults(
   defineProps<{ showRuntime?: boolean; showGit?: boolean; showUpdate?: boolean }>(),

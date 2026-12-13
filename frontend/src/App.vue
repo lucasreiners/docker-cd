@@ -100,13 +100,13 @@
         <router-view />
       </main>
     </div>
-    <Drawer
+    <AppDrawer
       v-model:visible="workOpen"
       header="Instance work"
       position="right"
       style="width: min(620px, 100vw)"
-    ><ActiveWork /><router-link class="button" to="/operations" @click="workOpen = false">Open operations history</router-link></Drawer>
-    <Drawer
+    ><ActiveWork /><router-link class="button" to="/operations" @click="workOpen = false">Open operations history</router-link></AppDrawer>
+    <AppDrawer
       v-model:visible="mobileNavigation"
       header="Docker / CD"
       class="navigation-drawer"
@@ -118,14 +118,15 @@
           @click="mobileNavigation = false"
           ><component :is="item.icon" :size="18" />{{ item.label }}</router-link
         >
-      </nav></Drawer
+      </nav></AppDrawer
     >
-    <Drawer
+    <AppDrawer
       :visible="!!consoleStore.inspectedId"
       header="Operation inspector"
       position="right"
       style="width: min(510px, 100vw)"
       class="operation-drawer"
+      :restore-focus="false"
       @after-hide="restoreOperationFocus"
       @update:visible="
         (value) => {
@@ -139,11 +140,10 @@
           @click="consoleStore.inspectedId = ''"
           >Open full operation</router-link
         ></template
-      ></Drawer
+      ></AppDrawer
     >
-    <Dialog
+    <AppDialog
       v-model:visible="searchOpen"
-      modal
       header="Search workspace"
       class="command-dialog"
       ><input
@@ -165,7 +165,7 @@
         <p v-if="!searchResults.length" class="muted">
           No matching stacks or pages.
         </p>
-      </div></Dialog
+      </div></AppDialog
     >
   </div>
 </template>
@@ -183,14 +183,14 @@ import {
   Search,
   Settings2,
 } from 'lucide-vue-next'
-import Dialog from 'primevue/dialog'
-import Drawer from 'primevue/drawer'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ActiveWork from './components/ActiveWork.vue'
 import ConnectionBanner from './components/ConnectionBanner.vue'
 import OperationDetails from './components/OperationDetails.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
+import AppDialog from './components/ui/AppDialog.vue'
+import AppDrawer from './components/ui/AppDrawer.vue'
 import { useWorkflowGroups } from './composables/useWorkflowGroups'
 import { useConsoleStore } from './store/console'
 import { useFreshnessStore } from './store/freshness'

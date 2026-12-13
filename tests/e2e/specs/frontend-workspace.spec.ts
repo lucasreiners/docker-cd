@@ -104,8 +104,8 @@ for (const width of [1440, 320]) test(`native inventory table geometry and visua
     expect(geometry.bodyHeight).toBeLessThanOrEqual(900)
   }
   expect(geometry.pageWidth).toBeLessThanOrEqual(width)
-  for (const name of geometry.names) { expect(name.family).toContain('DM Sans'); expect(Number(name.weight)).toBeLessThanOrEqual(600); expect(name.size).toBe('13px') }
-  for (const technical of geometry.technical) { expect(technical.family).toContain('IBM Plex Mono'); expect(technical.size).toBe('12px') }
+  for (const name of geometry.names) { expect(name.family).toContain('Geist Variable'); expect(Number(name.weight)).toBeLessThanOrEqual(600); expect(name.size).toBe('13px') }
+  for (const technical of geometry.technical) { expect(technical.family).toContain('Geist Mono'); expect(technical.size).toBe('12px') }
   expect(geometry.colors.every(status => status.icon)).toBe(true)
   expect(new Set(geometry.colors.map(status => status.color)).size).toBeGreaterThanOrEqual(5)
   expect(geometry.colors.every(status => status.animation === 'none')).toBe(true)
