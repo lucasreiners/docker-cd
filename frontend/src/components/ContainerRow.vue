@@ -2,7 +2,7 @@
   <tr v-if="table" class="inventory-container inventory-container-row" :data-container="container.id">
     <td><div class="inventory-resource inventory-resource--child"><Box :size="15" aria-hidden="true" /><button type="button" class="inventory-name inventory-control" aria-haspopup="dialog" :data-inventory-focus="`container:${stackPath}:${container.id}`" @click="$emit('inspect', container.id, $event.currentTarget as HTMLElement)">{{ container.name }}</button></div></td>
     <td><InventoryStatus :label="runtimeLabel" :tone="runtimeTone" /></td>
-    <td><ImageIdentity :image="container.image" :identity="container.imageIdentity" part="reference" /></td>
+    <td><div class="inventory-image-cell"><ImageIdentity :image="container.image" :identity="container.imageIdentity" part="reference" /><FreshnessBadge :stack="stackPath" :container="container" :runtime-stale="runtimeStale" quiet /></div></td>
     <td><ImageIdentity :image="container.image" :identity="container.imageIdentity" part="digest" /></td>
     <td><div class="inventory-row-links">
       <router-link v-if="logsAvailable" class="inventory-icon-link" :aria-label="`View logs for ${container.name}`" :title="`View logs for ${container.name}`" :to="{ name: 'stack-detail', params: { path: stackPath.split('/') }, query: { ...query, tab: 'logs', container: container.id } }"><Logs :size="16" aria-hidden="true" /></router-link>
@@ -60,6 +60,7 @@ import { computed } from 'vue'
 import type { LocationQuery } from 'vue-router'
 import type { ContainerInfo } from '../services/api'
 import { buildPortURL, getLowestExternalPort } from '../utils/portUtils'
+import FreshnessBadge from './FreshnessBadge.vue'
 import ImageIdentity from './ImageIdentity.vue'
 import InventoryStatus from './InventoryStatus.vue'
 
@@ -70,6 +71,7 @@ const props = withDefaults(
     query?: LocationQuery
     logsAvailable?: boolean
     table?: boolean
+    runtimeStale?: boolean
   }>(),
   { logsAvailable: true },
 )

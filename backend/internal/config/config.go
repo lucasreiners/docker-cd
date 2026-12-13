@@ -2,11 +2,14 @@ package config
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lucasreiners/docker-cd/internal/freshness"
 )
 
 // DriftPolicy constants define how to handle configuration drift.
@@ -40,6 +43,14 @@ type Config struct {
 	// Updater settings
 	UpdaterEnabled bool   // UPDATER_ENABLED
 	UpdaterCron    string // UPDATER_CRON
+
+	FreshnessEnabled            bool
+	FreshnessRegistries         []string
+	FreshnessPrivateRegistries  []string
+	FreshnessInsecureRegistries []string
+	// FreshnessTransport replaces the policy-checking registry dialer in isolated
+	// tests. It is never read from the environment.
+	FreshnessTransport http.RoundTripper
 }
 
 // Load reads configuration from environment variables, falling back to defaults.
@@ -113,21 +124,25 @@ func Load() (Config, []string) {
 	}
 
 	cfg := Config{
-		DataDir:                os.Getenv("DATA_DIR"),
-		Port:                   port,
-		ProjectName:            projectName,
-		DockerSocket:           dockerSocket,
-		GitRepoURL:             gitRepoURL,
-		GitAccessToken:         gitAccessToken,
-		GitRevision:            gitRevision,
-		GitDeployDir:           gitDeployDir,
-		WebhookSecret:          webhookSecret,
-		RefreshPollInterval:    refreshPollInterval,
-		ReconcileEnabled:       reconcileEnabled,
-		ReconcileRemoveEnabled: reconcileRemoveEnabled,
-		DriftPolicy:            driftPolicy,
-		UpdaterEnabled:         updaterEnabled,
-		UpdaterCron:            updaterCron,
+		DataDir:                     os.Getenv("DATA_DIR"),
+		Port:                        port,
+		ProjectName:                 projectName,
+		DockerSocket:                dockerSocket,
+		GitRepoURL:                  gitRepoURL,
+		GitAccessToken:              gitAccessToken,
+		GitRevision:                 gitRevision,
+		GitDeployDir:                gitDeployDir,
+		WebhookSecret:               webhookSecret,
+		RefreshPollInterval:         refreshPollInterval,
+		ReconcileEnabled:            reconcileEnabled,
+		ReconcileRemoveEnabled:      reconcileRemoveEnabled,
+		DriftPolicy:                 driftPolicy,
+		UpdaterEnabled:              updaterEnabled,
+		UpdaterCron:                 updaterCron,
+		FreshnessEnabled:            os.Getenv("FRESHNESS_ENABLED") != "false",
+		FreshnessRegistries:         registryList("FRESHNESS_ALLOWED_REGISTRIES", "docker.io,ghcr.io,quay.io,registry.k8s.io"),
+		FreshnessPrivateRegistries:  registryList("FRESHNESS_PRIVATE_REGISTRIES", ""),
+		FreshnessInsecureRegistries: registryList("FRESHNESS_INSECURE_REGISTRIES", ""),
 	}
 	if cfg.DataDir == "" {
 		cfg.DataDir = "/data"
@@ -148,12 +163,20 @@ func Load() (Config, []string) {
 	if cfg.GitRevision == "" {
 		errs = append(errs, "GIT_REVISION is required")
 	}
+	if cfg.FreshnessEnabled && cfg.FreshnessPolicy().Validate() != nil {
+		errs = append(errs, "Invalid freshness registry policy; use exact host[:port] entries and allowlist private/insecure registries first")
+	}
 
 	return cfg, errs
 }
 
 // Validate performs additional runtime validation checks.
 func (c *Config) Validate() error {
+	if c.FreshnessEnabled {
+		if err := c.FreshnessPolicy().Validate(); err != nil {
+			return err
+		}
+	}
 	// Validate drift policy is valid
 	if c.DriftPolicy != DriftPolicyRevert && c.DriftPolicy != DriftPolicyFlag {
 		return fmt.Errorf("invalid drift policy %q, must be %q or %q",
@@ -177,4 +200,21 @@ func (c *Config) Validate() error {
 	}
 
 	return nil
+}
+
+func registryList(key, fallback string) []string {
+	value, exists := os.LookupEnv(key)
+	if !exists {
+		value = fallback
+	}
+	var out []string
+	for _, part := range strings.Split(value, ",") {
+		if v := strings.TrimSpace(part); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+func (c Config) FreshnessPolicy() freshness.Policy {
+	return freshness.Policy{Allowed: c.FreshnessRegistries, Private: c.FreshnessPrivateRegistries, Insecure: c.FreshnessInsecureRegistries}
 }

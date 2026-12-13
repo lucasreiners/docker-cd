@@ -127,7 +127,7 @@
         </div>
         <div>
           <dt>Registry freshness</dt>
-          <dd>Not checked</dd>
+          <dd><FreshnessDetails :stack="selection.stack" :container="selected" /></dd>
         </div>
       </dl>
       <p class="inventory-secondary">
@@ -210,6 +210,7 @@ import type {
   ContainerInspectionSelection,
   RuntimeView,
 } from '../store/console'
+import FreshnessDetails from './FreshnessDetails.vue'
 
 const props = withDefaults(
   defineProps<{

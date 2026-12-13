@@ -4,22 +4,26 @@ ArgoCD, but for Docker. A GitOps continuous delivery agent for Docker Compose en
 
 ## Configuration
 
-| Variable                   | Required | Default         | Description                                                          |
-|----------------------------|----------|-----------------|----------------------------------------------------------------------|
-| `GIT_REPO_URL`             | yes      | —               | HTTPS Git repository URL                                             |
-| `GIT_ACCESS_TOKEN`         | yes      | —               | Read-only access token                                               |
-| `GIT_REVISION`             | yes      | —               | Branch, tag, or ref to deploy                                        |
-| `GIT_DEPLOY_DIR`           | no       | `/` (repo root) | Subdirectory within the repo                                         |
-| `PORT`                     | no       | `8080`          | HTTP listen port                                                     |
-| `PROJECT_NAME`             | no       | `Docker-CD`     | Name shown in status page                                            |
-| `WEBHOOK_SECRET`           | no       | —               | HMAC-SHA256 secret for GitHub webhook verification                   |
-| `REFRESH_POLL_INTERVAL`    | no       | —               | Periodic refresh interval (e.g. `5m`, `30s`). Disabled if empty      |
-| `RECONCILE_ENABLED`        | no       | `true`          | Enable/disable stack reconciliation                                  |
-| `RECONCILE_REMOVE_ENABLED` | no       | `false`         | Allow removal of stacks deleted from desired state                   |
-| `DRIFT_POLICY`             | no       | `revert`        | Drift handling: `revert` (auto-fix) or `flag` (require ack)          |
-| `UPDATER_ENABLED`          | no       | `false`         | Enable/disable scheduled image updates                               |
-| `UPDATER_CRON`             | no       | `0 3 * * *`     | Cron expression for update schedule (default: 3 AM UTC daily)        |
-| `DATA_DIR`                 | no       | `/data`         | Persistent operation-history directory; mount a writable volume here |
+| Variable                        | Required | Default                                     | Description                                                          |
+|---------------------------------|----------|---------------------------------------------|----------------------------------------------------------------------|
+| `GIT_REPO_URL`                  | yes      | —                                           | HTTPS Git repository URL                                             |
+| `GIT_ACCESS_TOKEN`              | yes      | —                                           | Read-only access token                                               |
+| `GIT_REVISION`                  | yes      | —                                           | Branch, tag, or ref to deploy                                        |
+| `GIT_DEPLOY_DIR`                | no       | `/` (repo root)                             | Subdirectory within the repo                                         |
+| `PORT`                          | no       | `8080`                                      | HTTP listen port                                                     |
+| `PROJECT_NAME`                  | no       | `Docker-CD`                                 | Name shown in status page                                            |
+| `WEBHOOK_SECRET`                | no       | —                                           | HMAC-SHA256 secret for GitHub webhook verification                   |
+| `REFRESH_POLL_INTERVAL`         | no       | —                                           | Periodic refresh interval (e.g. `5m`, `30s`). Disabled if empty      |
+| `RECONCILE_ENABLED`             | no       | `true`                                      | Enable/disable stack reconciliation                                  |
+| `RECONCILE_REMOVE_ENABLED`      | no       | `false`                                     | Allow removal of stacks deleted from desired state                   |
+| `DRIFT_POLICY`                  | no       | `revert`                                    | Drift handling: `revert` (auto-fix) or `flag` (require ack)          |
+| `UPDATER_ENABLED`               | no       | `false`                                     | Enable/disable scheduled image updates                               |
+| `UPDATER_CRON`                  | no       | `0 3 * * *`                                 | Cron expression for update schedule (default: 3 AM UTC daily)        |
+| `DATA_DIR`                      | no       | `/data`                                     | Persistent operation-history directory; mount a writable volume here |
+| `FRESHNESS_ENABLED`             | no       | `true`                                      | Enable read-only registry checks for running images                  |
+| `FRESHNESS_ALLOWED_REGISTRIES`  | no       | `docker.io,ghcr.io,quay.io,registry.k8s.io` | Registries the agent may contact for those checks                    |
+| `FRESHNESS_PRIVATE_REGISTRIES`  | no       | —                                           | Allowed registries that may resolve to private or loopback addresses |
+| `FRESHNESS_INSECURE_REGISTRIES` | no       | —                                           | Allowed registries that may be read over plain HTTP                  |
 
 The service validates repository access on startup and exits immediately if any required variable is missing or
 credentials are invalid.
@@ -48,6 +52,30 @@ export UPDATER_CRON="0 3 * * *"  # 3 AM UTC daily (default)
 
 The updater is disabled by default. Update cycles run sequentially to avoid resource contention, and the service
 gracefully waits for active cycles to complete during shutdown.
+
+### Image freshness checks
+
+The Stacks page can compare each running container's image with what its registry currently serves for the same
+reference. Start a check for the whole instance with **Check image freshness**, or for one stack with the refresh icon
+in its row. Results appear next to the image, as a count on the stack, in the container inspector, and through the
+**Differs from registry** filter.
+
+- A check only reads registry manifests and image configuration. It never pulls, deploys, prunes or interrupts running
+  work. Updating stays a separate action (**Update images…**).
+- The comparison uses the image the container is actually running and its platform, so a tag that moved for another
+  architecture is not reported. A result says *differs*, not *outdated*: a different digest does not prove the running
+  image is older.
+- Anything that cannot be established (local builds, unknown platform, registry not allowed, running manifest no longer
+  in the registry) is reported as unknown, never as a difference.
+- Results are kept for 10 minutes and then shown as stale. If a later check fails, the last result stays visible as
+  stale together with the failure.
+- One check runs at a time, with at most 512 distinct images, four concurrent lookups and a two-minute limit. Registry
+  rate limits are honoured: the agent waits for the registry's retry time before contacting it again.
+
+Only registries in `FRESHNESS_ALLOWED_REGISTRIES` (exact `host[:port]` entries) are contacted, and only for images of
+managed stacks. A registry on a private network must also be listed in `FRESHNESS_PRIVATE_REGISTRIES`, and one served
+over plain HTTP in `FRESHNESS_INSECURE_REGISTRIES`. Credentials are read on the agent from its Docker configuration
+(`~/.docker/config.json` or `DOCKER_CONFIG`, including credential helpers) and are never sent to the browser.
 
 Stack discovery recursively scans subdirectories of `GIT_DEPLOY_DIR`. Supported
 filenames are `docker-compose.yml`, `docker-compose.yaml`, `compose.yaml`, and

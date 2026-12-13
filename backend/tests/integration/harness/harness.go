@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -109,6 +110,19 @@ func New(ctx context.Context) (_ *Harness, err error) {
 	h.Client = docker.NewClient(h.SlowPull)
 	cfg := config.Config{GitRepoURL: filepath.Join(h.root, "remote"), GitRevision: "main", WebhookSecret: Secret,
 		ReconcileEnabled: true, ReconcileRemoveEnabled: true, DriftPolicy: "revert", UpdaterEnabled: true, UpdaterCron: "0 3 * * *"}
+	registry, err := h.Env.RegistryAddress(startup)
+	if err != nil {
+		return nil, err
+	}
+	// The fixture registry is loopback-only from the daemon's point of view, so
+	// the test process reaches it through the DinD container's published port.
+	cfg.FreshnessEnabled = true
+	cfg.FreshnessRegistries = []string{dind.RegistryHost}
+	cfg.FreshnessPrivateRegistries = []string{dind.RegistryHost}
+	cfg.FreshnessInsecureRegistries = []string{dind.RegistryHost}
+	cfg.FreshnessTransport = &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{Timeout: 3 * time.Second}).DialContext(ctx, "tcp", registry)
+	}}
 	reader := gitreader.NewLocalComposeReader(gitreader.NewLocalClone(filepath.Join(h.root, "clone"), cfg.GitRepoURL, "", "main"))
 	h.Queue = refresh.NewQueue()
 	h.Refresh = refresh.NewService(cfg, h.Store, h.Queue, reader)

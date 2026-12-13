@@ -11,6 +11,20 @@ let observedAt: string | undefined
 let holdActions = false
 let runtimeRequests = 0, runtimeInFlight = 0, runtimeMaxInFlight = 0
 const actions: { path: string; body: unknown }[] = []
+// Registry comparison fixture: outcomes are keyed by container ID and only
+// become visible once a check covering that container's stack completes.
+let freshness: { outcomes: Record<string, Record<string, unknown>>; hold: boolean } | undefined
+let freshnessChecked: Record<string, Record<string, unknown>> = {}
+let freshnessJob: { stack: string; ids: string[] } | undefined
+function freshnessTargets(stack: string) {
+  return state.stacks.filter(s => !stack || s.path === stack).flatMap(s => (state.containers[s.path] || []).filter(c => c.state === 'running').map(c => ({ stack: s.path, container: c })))
+}
+function finishFreshness() {
+  if (!freshnessJob || !freshness) return
+  const checkedAt = new Date().toISOString(), expiresAt = new Date(Date.now() + 600_000).toISOString()
+  for (const id of freshnessJob.ids) if (freshness.outcomes[id]) freshnessChecked[id] = { checkedAt, expiresAt, stale: false, ...freshness.outcomes[id] }
+  freshnessJob = undefined
+}
 const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
 const encoder = new TextEncoder()
 const encode = (event: string, data: unknown) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
@@ -29,6 +43,7 @@ Bun.serve({
       state = fixtureData(); updateStatus = 202; refreshStatus = 202; work = undefined
       runtimeStatus = 200; historyStatus = 200; runtimeDelay = 0; observedAt = undefined
       holdActions = false
+      freshness = undefined; freshnessChecked = {}; freshnessJob = undefined
       runtimeRequests = 0; runtimeInFlight = 0; runtimeMaxInFlight = 0; actions.length = 0
       return Response.json({ ok: true })
     }
@@ -50,6 +65,8 @@ Bun.serve({
       if (config.refresh) state.refresh = config.refresh
       if (config.instance) state.instance = config.instance
       if (config.containers) state.containers = config.containers
+      if (config.freshness) { freshness = { outcomes: {}, hold: false, ...config.freshness }; state.instance.capabilities.imageFreshness = true }
+      if (config.freshnessRelease) finishFreshness()
       return Response.json({ ok: true })
     }
     if (path === '/test/event') {
@@ -77,6 +94,27 @@ Bun.serve({
     }
     if (path === '/api/stacks') return Response.json(state.stacks)
     if (path === '/api/instance') return Response.json(state.instance)
+    if (path.startsWith('/api/image-freshness')) {
+      if (!freshness) return new Response('Not found', { status: 404 })
+      if (path === '/api/image-freshness') {
+        const zero = '0001-01-01T00:00:00Z'
+        return Response.json({ checking: !!freshnessJob, stack: freshnessJob?.stack ?? '', total: freshnessJob?.ids.length ?? 0, completed: 0,
+          results: freshnessTargets('').map(({ stack, container }) => ({ stack, containerId: container.id,
+            imageId: container.imageIdentity?.imageId ?? '', reference: container.imageIdentity?.reference ?? '',
+            targetDigest: container.imageIdentity?.preferredRepositoryDigest?.digest ?? '', targetPlatform: container.imageIdentity?.platform,
+            result: freshnessJob?.ids.includes(container.id) ? { status: 'checking', checkedAt: zero, expiresAt: zero, stale: true }
+              : freshnessChecked[container.id] ?? { status: 'not_checked', checkedAt: zero, expiresAt: zero, stale: false } })) })
+      }
+      if (request.method !== 'POST') return new Response('Not found', { status: 404 })
+      const body = path.endsWith('/check') ? await request.json() : null
+      actions.push({ path, body })
+      if (path.endsWith('/cancel')) { freshnessJob = undefined; return Response.json({ status: 'cancellation_requested' }, { status: 202 }) }
+      if (freshnessJob) return Response.json({ error: 'an image freshness check is already running' }, { status: 409 })
+      if (body.stack && !state.stacks.some(s => s.path === body.stack)) return Response.json({ error: 'Stack runtime unavailable' }, { status: 404 })
+      freshnessJob = { stack: body.stack ?? '', ids: freshnessTargets(body.stack ?? '').map(t => t.container.id) }
+      if (!freshness.hold) finishFreshness()
+      return Response.json({ status: 'checking' }, { status: 202 })
+    }
     if (path === '/api/container-logs') {
       let keepAlive:ReturnType<typeof setInterval>
       const body=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(encoder.encode('2026-10-11T12:00:00Z INFO application started\n2026-10-11T12:00:01Z ERROR health probe timed out\n'));keepAlive=setInterval(()=>{controller.enqueue(encoder.encode('2026-10-11T12:00:02Z INFO heartbeat\n'))},1000)},cancel(){clearInterval(keepAlive)}})

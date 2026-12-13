@@ -3,6 +3,7 @@ package dind
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"testing"
 	"time"
@@ -24,7 +25,7 @@ func Start(ctx context.Context) (*Env, error) {
 	req := testcontainers.ContainerRequest{
 		Image:        "docker:29.9.2-dind",
 		Privileged:   true,
-		ExposedPorts: []string{"2375/tcp", "2376/tcp"},
+		ExposedPorts: []string{"2375/tcp", "2376/tcp", "5000/tcp"},
 		Env: map[string]string{
 			"DOCKER_TLS_CERTDIR": "",
 		},
@@ -87,4 +88,21 @@ func (e *Env) Cleanup() {
 		defer cancel()
 		_ = e.Container.Terminate(ctx)
 	}
+}
+
+// RegistryHost is the fixture registry as the DinD daemon addresses it.
+const RegistryHost = "localhost:5000"
+
+// RegistryAddress is where the test process reaches the fixture registry that
+// MutableImage runs inside this daemon.
+func (e *Env) RegistryAddress(ctx context.Context) (string, error) {
+	host, err := e.Container.Host(ctx)
+	if err != nil {
+		return "", err
+	}
+	port, err := e.Container.MappedPort(ctx, "5000")
+	if err != nil {
+		return "", err
+	}
+	return net.JoinHostPort(host, port.Port()), nil
 }

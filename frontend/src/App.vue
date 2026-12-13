@@ -193,6 +193,7 @@ import OperationDetails from './components/OperationDetails.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
 import { useWorkflowGroups } from './composables/useWorkflowGroups'
 import { useConsoleStore } from './store/console'
+import { useFreshnessStore } from './store/freshness'
 import { useStacksStore } from './store/stacks'
 import { needsAttention } from './utils/stackState'
 
@@ -210,6 +211,14 @@ const navigation = [
   { path: '/system', label: 'System', icon: Settings2 },
 ]
 const workflows = useWorkflowGroups()
+const freshness = useFreshnessStore()
+watch(
+  () => freshness.supported,
+  (supported) => {
+    if (supported) freshness.start()
+    else freshness.stop()
+  },
+)
 const workflowCount = computed(() => workflows.value.length)
 const activePath = (path: string) =>
   path === '/' ? route.path === '/' : route.path.startsWith(path)
@@ -288,5 +297,6 @@ onUnmounted(() => {
   window.removeEventListener('keydown', keydown)
   consoleStore.stopRuntimePolling()
   store.disconnectSSE()
+  freshness.stop()
 })
 </script>

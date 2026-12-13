@@ -7,6 +7,7 @@ import (
 	"github.com/lucasreiners/docker-cd/internal/config"
 	"github.com/lucasreiners/docker-cd/internal/desiredstate"
 	"github.com/lucasreiners/docker-cd/internal/docker"
+	"github.com/lucasreiners/docker-cd/internal/freshness"
 	"github.com/lucasreiners/docker-cd/internal/reconcile"
 	"github.com/lucasreiners/docker-cd/internal/refresh"
 )
@@ -49,6 +50,9 @@ func NewRouter(cfg config.Config, refreshSvc *refresh.Service, store *desiredsta
 	if lister, ok := reconciler.(ContainerLister); ok && store != nil {
 		inspector, _ := api.(docker.IdentityInspector)
 		runtime = NewRuntimeReader(store, lister, inspector, consoleBroadcaster)
+		if cfg.FreshnessEnabled && inspector != nil {
+			registerFreshness(r, runtime, freshness.NewService(&freshness.Registry{Policy: cfg.FreshnessPolicy(), Transport: cfg.FreshnessTransport}))
+		}
 		r.GET("/api/stacks/containers/*path", ContainersHandler(runtime))
 		r.GET("/api/runtime", func(c *gin.Context) {
 			observations, err := runtime.Read(c.Request.Context())

@@ -2,8 +2,9 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, 
 import { type LocationQuery, routeLocationKey, routerKey } from 'vue-router'
 import type { ContainerInfo, StackRecord } from '../services/api'
 import type { RuntimeView } from '../store/console'
+import { useFreshnessStore } from '../store/freshness'
 
-export type InventoryQuickFilter = 'all' | 'attention' | 'active'
+export type InventoryQuickFilter = 'all' | 'attention' | 'active' | 'outdated'
 export type InventoryRuntimeFilter = 'all' | 'healthy' | 'attention' | 'no-checks' | 'unknown'
 export type InventoryDeploymentFilter = 'all' | StackRecord['status'] | 'approval'
 export interface InventoryDisclosure {
@@ -94,6 +95,7 @@ export function useInventoryView(options: {
   syncHistory?: boolean
 }) {
   const router = inject(routerKey, undefined)
+  const freshness = useFreshnessStore()
   const route = inject(routeLocationKey, undefined)
   const inventoryPath = route?.path
   const searchInput = ref('')
@@ -188,6 +190,11 @@ export function useInventoryView(options: {
         const reason = inventoryAttention(stack, state)
         if (quick.value === 'attention' && !reason) return []
         if (quick.value === 'active' && !options.activePaths().includes(stack.path)) return []
+        if (
+          quick.value === 'outdated' &&
+          (runtimeUnknown(state) || !state.containers.some((c) => freshness.differs(stack.path, c)))
+        )
+          return []
         if (
           deployment.value === 'approval'
             ? !stack.requiresAcknowledgement
@@ -309,7 +316,8 @@ export function useInventoryView(options: {
     searchInput.value = first(query, 'q')
     const filter =
       first(query, 'filter') || (first(query, 'status') === 'attention' ? 'attention' : '')
-    quick.value = filter === 'attention' || filter === 'active' ? filter : 'all'
+    quick.value =
+      filter === 'attention' || filter === 'active' || filter === 'outdated' ? filter : 'all'
     const dep =
       first(query, 'deployment') ||
       (['syncing', 'failed', 'missing', 'synced', 'deleting'].includes(first(query, 'status'))

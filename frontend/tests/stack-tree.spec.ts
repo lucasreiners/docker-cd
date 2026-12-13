@@ -1,4 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -35,6 +36,7 @@ const runtime = (
 })
 const wrappers: VueWrapper[] = []
 beforeEach(() => {
+  setActivePinia(createPinia())
   sessionStorage.clear()
   vi.useFakeTimers()
 })
