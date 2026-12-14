@@ -30,7 +30,7 @@ const operation = {
 }
 const stubs = {
   RouterLink: { props: ['to'], template: '<a><slot /></a>' },
-  Dialog: {
+  AppDialog: {
     props: ['visible', 'header'],
     template:
       '<section v-if="visible" role="dialog" :aria-label="header"><slot /><slot name="footer" /></section>',

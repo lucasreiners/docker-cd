@@ -1,16 +1,16 @@
 <template>
-  <Drawer
+  <AppDrawer
     id="container-image-inspector"
     :visible="!!selection"
     position="right"
     class="container-inspector"
     :style="{ width: 'min(560px, 100vw)' }"
-    :aria-label="
+    :label="
       selection
         ? `Image inspection for ${selection.container.name} in ${selection.stack}`
         : 'Image inspection'
     "
-    block-scroll
+    :restore-focus="false"
     :header="
       selection
         ? `${selection.container.name} / ${selection.stack}`
@@ -198,10 +198,9 @@
       </p>
       <p role="status" class="inventory-secondary">{{ copyNotice }}</p>
     </template>
-  </Drawer>
+  </AppDrawer>
 </template>
 <script setup lang="ts">
-import Drawer from 'primevue/drawer'
 import { computed, ref, watch } from 'vue'
 import type { LocationQuery } from 'vue-router'
 import type { ContainerInfo } from '../services/api'
@@ -211,6 +210,7 @@ import type {
   RuntimeView,
 } from '../store/console'
 import FreshnessDetails from './FreshnessDetails.vue'
+import AppDrawer from './ui/AppDrawer.vue'
 
 const props = withDefaults(
   defineProps<{

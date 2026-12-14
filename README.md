@@ -259,8 +259,8 @@ change it. Operations reports the effective scheduler timezone rather than
 assuming browser time. Console APIs must remain behind an authenticated reverse
 proxy or a restricted network; UI capability flags are not authorization.
 
-The UI uses MIT-licensed **PrimeVue 4.5.5** and **@primeuix/themes 2.0.3**, pinned
-because the newer major releases use a different licensing model.
+Dialogs and drawers use the MIT-licensed, unstyled **Reka UI** primitives; all styling
+is the project's own (`frontend/src/styles`), with colours defined in `tokens.ts`.
 
 ### Headed admin-console walkthrough
 

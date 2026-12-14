@@ -153,7 +153,7 @@ test('operational workspace follows real DinD work, reconnects, observations and
       await progress.locator('summary').click()
       await expect(layer(progress, 'layer-a')).toContainText('128.0 MiB')
       await expect(layer(progress, 'layer-b')).toContainText('256.0 MiB')
-      await expect(page.locator('.p-drawer')).toHaveCount(0)
+      await expect(page.locator('.ui-drawer')).toHaveCount(0)
       await expect(page.locator('.active-work h2')).toHaveText('Work in progress 1')
       await attachScreenshot(page, testInfo, 'real-initial-inline-pull')
 

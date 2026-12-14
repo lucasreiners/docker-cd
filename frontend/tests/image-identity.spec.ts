@@ -1,6 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import PrimeVue from 'primevue/config'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ContainerInspector from '../src/components/ContainerInspector.vue'
 import ImageIdentity from '../src/components/ImageIdentity.vue'
@@ -69,10 +68,9 @@ function renderInspector() {
       trigger,
     },
     global: {
-      plugins: [PrimeVue],
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
-        Drawer: {
+        AppDrawer: {
           props: ['visible', 'header'],
           template: '<section v-if="visible"><h2>{{ header }}</h2><slot /></section>',
         },
@@ -165,7 +163,6 @@ describe('pinned image inspection', () => {
         trigger,
       },
       global: {
-        plugins: [PrimeVue],
         stubs: {
           transition: false,
           RouterLink: { template: '<a href="/stacks/apps/web"><slot /></a>' },
@@ -176,8 +173,11 @@ describe('pinned image inspection', () => {
     await flushPromises()
     const dialog = document.querySelector('[role="dialog"]')
     expect(dialog?.getAttribute('aria-modal')).toBe('true')
-    expect(dialog?.getAttribute('aria-label')).toContain('web-1 in apps/web')
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    const name = document.getElementById(dialog?.getAttribute('aria-labelledby') ?? '')
+    expect(name?.textContent).toContain('web-1 in apps/web')
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }),
+    )
     expect(w.emitted('close')).toHaveLength(1)
     trigger.remove()
     await w.setProps({ selection: null, current: null })

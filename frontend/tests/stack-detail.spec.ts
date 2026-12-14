@@ -97,7 +97,7 @@ describe('StackDetail', () => {
         : Promise.resolve({ stacks: {} }),
     )
     const wrapper = mount(StackDetail, {
-      global: { plugins: [pinia], stubs: { ...naiveStubs, Drawer: true } },
+      global: { plugins: [pinia], stubs: { ...naiveStubs, AppDrawer: true } },
     })
     expect(wrapper.text()).toContain('Load the source comparison before approving')
     expect(wrapper.findAll('button').some((b) => b.text().startsWith('Approve & deploy'))).toBe(

@@ -191,8 +191,9 @@ function download() {
   overflow: auto;
   margin: 0 16px 16px;
   padding: 18px;
-  background: #101720;
-  color: #c6d8e9;
+  background: var(--code-bg);
+  color: var(--code-text);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
