@@ -16,7 +16,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
-    "diff": "^9.0.0",
+    "diff": "^10.0.0",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
     "reka-ui": "^2.12.0",
