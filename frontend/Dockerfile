@@ -2,7 +2,7 @@
 
 # --- Build stage ---
 # The output is static files, so the build always runs on the build machine.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0 AS builder
 
 WORKDIR /app
 COPY package.json bun.lock ./
