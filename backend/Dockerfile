@@ -1,11 +1,17 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.27.5-alpine AS builder
+# The builder runs on the build machine and cross-compiles for the target platform.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS builder
+
+ARG TARGETOS=linux
+ARG TARGETARCH
+ARG TARGETVARIANT
 
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docker-cd ./cmd/docker-cd
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} \
+  go build -o /docker-cd ./cmd/docker-cd
 
 # -------------------------------------------------------------------
 FROM docker:29.10.2-cli

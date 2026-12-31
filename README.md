@@ -92,6 +92,13 @@ export GIT_REVISION="main"
 docker compose up --build
 ```
 
+### Published images
+
+Each release publishes `ghcr.io/lucasreiners/docker-cd-backend` and
+`ghcr.io/lucasreiners/docker-cd-frontend`, tagged with the release version, for
+`linux/amd64`, `linux/arm64` and `linux/arm/v7`. Docker picks the matching one, so
+the same tag works on a Raspberry Pi with a 64-bit or 32-bit OS.
+
 ### Local Clone Volume
 
 The service stores a local working copy of the repository at a fixed path inside

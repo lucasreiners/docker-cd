@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # --- Build stage ---
-FROM oven/bun:1.4.5 AS builder
+# The output is static files, so the build always runs on the build machine.
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5 AS builder
 
 WORKDIR /app
 COPY package.json bun.lock ./
