@@ -7,7 +7,7 @@ require (
 	github.com/cpuguy83/dockercfg v0.3.2
 	github.com/distribution/reference v0.6.0
 	github.com/docker/docker v28.5.2+incompatible
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-gonic/gin v1.13.0
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/google/go-containerregistry v0.22.1
 	github.com/google/uuid v1.6.0
