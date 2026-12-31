@@ -14,8 +14,8 @@
     "format": "biome format --write ."
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.0",
+    "@fontsource-variable/geist-mono": "^6.0.0",
     "diff": "^9.0.0",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
